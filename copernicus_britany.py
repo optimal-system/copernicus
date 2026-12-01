@@ -7,26 +7,8 @@ __dateversion__ = 261127
 DEBUG = False
 
 import copernicus_tools as CT
-# 
-# ### Import standard libraries
-# import time
-# from gc import collect
-# import json                         # To create an index of downloads
-# import re                           # To parse file paths in data
-# from   pathlib import Path          # Management of directory
-# import warnings                     # To control warning messages
-# # Import specific libraries for this project
-# import copernicusmarine             # access to Copernicus data
-# import cartopy.crs as ccrs          # map projections
-# import cartopy.feature as cfeature  # geographic features (coastlines, land...)
-# import matplotlib.dates as mdates   # dates
 import matplotlib.pyplot as plt     # plotting
-# import numpy as np                  # numerical arrays and math tools
-# import xarray as xr                 # work with NetCDF multidimensional datasets
-# from   scipy.ndimage import label   # label connected components
-# 
-# if not DEBUG : warnings.filterwarnings("ignore")
-# 
+import xarray as xr                 # work with NetCDF multidimensional datasets
 
 ###################################
 
@@ -38,39 +20,50 @@ def france() :
     dataset1   = "cmems_mod_glo_phy-thetao_anfc_0.083deg_P1D-m"
     variable1  = "thetao" #temperature
 
-    code1      = "france_temp01"
+    code1      = "france_temp02"
     title1     = "Climatology of SST on the sea around France"
     label1     = "SST (°C)"
     colormap   = "coolwarm" #https://matplotlib.org/stable/users/explain/colors/colormaps.html
     mapsize    = (10,10)    # multiply by 100 for size in pixels
     geomap     = (48.25, -3.5, 25) # Centered on center of Britany
-    minmax     = (10,20)
+    minmax1    = (10,30)
     start_date = "2026-11-01"
     end_date   = "2026-11-24"
     min_depth  = 0.5001727938652039
     max_depth  = 0.5001727938652039
-    photo1     = True
+    photo      = True
+
+    code2      = "france_sal01"
+    dataset2   = "cmems_mod_glo_phy-so_anfc_0.083deg_P1D-m"
+    variable2  = "so" #salinity
+    title2     = "Climatology of salinity on the sea around France"
+    label2     = "Salinity"
+    minmax2    = (30,40)
+
+    titleC1    = "Correlation between temperature and salinity"
+    labelC1    = "Correlation"
 
 #2) Download data in arrays
     print("\n~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~")
     print(project)
 
     ds1 = CT.get_subset(code1,dataset1,variable1,start_date,end_date,min_depth,max_depth)
-#     ds2 = get_subset(code2,dataset2,variable2,start_date,end_date,min_depth,max_depth)
+    ds2 = CT.get_subset(code2,dataset2,variable2,start_date,end_date,min_depth,max_depth)
     
 #3) Analyse data
     ds1_mean = ds1.mean(dim="time")
-#     ds2_mean = ds2.mean(dim="time")
+    ds2_mean = ds2.mean(dim="time")
 #     correlation1 = xr.corr(ds1.thetao, ds2.so,  dim="time")
+#     print("correlation1 :",correlation1)
 #     if DEBUG : print("\n Analyse result of :",code1,ds1_mean)
 
 #4) Plot the data maps
     latlon = CT.convert_lonlat(*geomap)
 
  
-    for ds, var, label, ttl, pho, cod in [
-        (ds1_mean, variable1, label1, title1, photo1, code1),
-#         (ds2_mean, variable2, label2, title2, photo2, code2),
+    for ds, var, minmax, label, ttl, pho, cod in [
+        (ds1_mean, variable1, minmax1, label1, title1, photo, code1),
+        (ds2_mean, variable2, minmax2, label2, title2, photo, code2),
     ]:
         fig, ax = CT.background(*latlon,*mapsize)
         CT.basic_geo_features(ax,*latlon)
@@ -147,6 +140,66 @@ def bretagne() :
         plt.pause(10)
         plt.close("all")
 
+########################################
+def bretagne2() :
+#1) define variables
+    project   = "Correlate several Copernicus dataset of the sea around Britany"
+    product   = "NWSHELF_ANALYSISFORECAST_PHY_004_013"
+    URL       = "https://data.marine.copernicus.eu/product/NWSHELF_ANALYSISFORECAST_PHY_004_013/description"
+    dataset1  = "cmems_mod_nws_phy-tem_anfc_1.5km-3D_PT1H-i"
+    variable1 = "thetao" #temperature
+    title1    = "Climatology of SST on the sea around Britany. Date :"
+    label1    = "SST (°C)"
+    colormap  = "coolwarm" #https://matplotlib.org/stable/users/explain/colors/colormaps.html
+    mapsize   = (10, 10)
+    geomap    = (48.826763, -3.511280, 0.5) # Centered on Trégastel !
+    minmax1   = (12,14)
+    photo      = True
+    
+    code1     = "bzh_temp103"
+    
+    start_date = "2026-12-01"
+    end_date   = "2026-12-01"
+    min_depth  = 0.5001727938652039
+    max_depth  = 0.5001727938652039
+
+    
+#     date1     = "20261130_hi20261206"
+#     filter1   = "*"+date1+"*"
+#     title1    = title+date1
+
+
+#2) Download data in arrays
+    print("\n~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~")
+    print(project)
+
+#     ds1 = CT.get_filterset(code1,dataset,filter1,0)
+    ds1 = CT.get_subset(code1,dataset1,variable1,start_date,end_date,min_depth,max_depth)
+
+
+#3) Analyse data
+#     ds1_mean = ds1.mean(dim="time")
+#     temp1 = ds1[variable1]
+#     print(f"Temperature range: {float(temp1.min()):.1f} °C to {float(temp1.max()):.1f} °C")
+
+#4) Plot the data maps
+    latlon = CT.convert_lonlat(*geomap)
+
+    for ds, var, minmax, label, ttl, pho, cod in [
+#         (ds1, variable1, label, title1, photo, code1),
+        (ds1, variable1, minmax1, label1, title1, photo, code1),
+    ]:
+        fig, ax = CT.background(*latlon,*mapsize)
+        CT.basic_geo_features(ax,*latlon)
+#         im = CT.plot_climatology(ax, ds, var, minmax=minmax, colormap=colormap,\
+#                                  lon="lon", lat="lat")
+        im = CT.plot_climatology(ax, ds, var, minmax=minmax, colormap=colormap)
+        plt.colorbar(im, ax=ax, label=label, shrink=0.5)
+        ax.set_title(ttl)
+        if pho : plt.savefig(CT.fulldir+cod+'.png')
+        plt.pause(10)
+        plt.close("all")
+
  #################################   
     
 def loop() :
@@ -168,7 +221,7 @@ def loop() :
         print("3 = ")
         print("4 = France")
         print("5 = Bretagne")
-        print("6 = ")
+        print("6 = Bretagne2")
         print("7 = Explore Maps")
         print("8 = Explore Copernicus Datasets")
         print("9 = Explore Copernicus Files")
@@ -182,7 +235,7 @@ def loop() :
         elif choice == 3 : pass
         elif choice == 4 : france()
         elif choice == 5 : bretagne()
-        elif choice == 6 : pass
+        elif choice == 6 : bretagne2()
         elif choice == 7 : CT.explore_maps()
         elif choice == 8 : CT.explore_dataset()
         elif choice == 9 : CT.explore_file()
